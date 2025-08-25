@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+
+class LengthConverter extends StatefulWidget {
+  const LengthConverter({super.key});
+
+  @override
+  State<LengthConverter> createState() => _LengthConverterState();
+}
+
+class _LengthConverterState extends State<LengthConverter> {
+  // A map to store the unit names and their corresponding keys
+  final Map<int, String> lengthUnits = {
+    1: "Meter",
+    2: "Centimeter",
+    3: "Millimeter",
+    4: "Kilometer",
+    5: "Feet",
+    6: "Inch",
+  };
+
+  int _selectedValueFrom = 1; // Default 'from' unit is Meter
+  int _selectedValueTo = 2;   // Default 'to' unit is Centimeter
+  double _convertedAmount = 0;
+  final TextEditingController amountController = TextEditingController();
+
+  // The main conversion logic
+  void convertUnits() {
+    if (amountController.text.isEmpty) {
+      setState(() {
+        _convertedAmount = 0;
+      });
+      return;
+    }
+    
+    double amount = double.tryParse(amountController.text) ?? 0.0;
+    if (amount <= 0) return;
+
+    String fromUnit = lengthUnits[_selectedValueFrom]!;
+    String toUnit = lengthUnits[_selectedValueTo]!;
+
+    // No conversion needed if the same unit is selected
+    if (fromUnit == toUnit) {
+      setState(() {
+        _convertedAmount = amount;
+      });
+      return;
+    }
+
+    // Step 1: Convert the input amount to a base unit (Meters)
+    double baseUnitValue = convertToBaseUnit(amount, fromUnit);
+    
+    // Step 2: Convert from the base unit to the target unit
+    double result = convertFromBaseUnit(baseUnitValue, toUnit);
+
+    setState(() {
+      _convertedAmount = result;
+    });
+  }
+
+  // Converts a given amount from its unit to the base unit (Meter)
+  double convertToBaseUnit(double amount, String fromUnit) {
+    switch (fromUnit) {
+      case "Meter":
+        return amount;
+      case "Centimeter":
+        return amount / 100;
+      case "Millimeter":
+        return amount / 1000;
+      case "Kilometer":
+        return amount * 1000;
+      case "Feet":
+        return amount * 0.3048;
+      case "Inch":
+        return amount * 0.0254;
+      default:
+        return amount;
+    }
+  }
+
+  // Converts a given amount from the base unit (Meter) to the target unit
+  double convertFromBaseUnit(double amount, String toUnit) {
+    switch (toUnit) {
+      case "Meter":
+        return amount;
+      case "Centimeter":
+        return amount * 100;
+      case "Millimeter":
+        return amount * 1000;
+      case "Kilometer":
+        return amount / 1000;
+      case "Feet":
+        return amount / 0.3048;
+      case "Inch":
+        return amount / 0.0254;
+      default:
+        return amount;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Unit Converter"),
+        backgroundColor: Theme.of(context).primaryColor,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Input Field
+              TextField(
+                controller: amountController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: "Enter Amount",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12.0),
+                  ),
+                ),
+                onChanged: (_) => convertUnits(),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Converted Amount Display
+              Card(
+                elevation: 4,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 16.0),
+                  child: Column(
+                    children: [
+                      const Text(
+                        "Converted Amount:",
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _convertedAmount.toStringAsFixed(4),
+                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w500, color: Colors.blue),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+              
+              // "Convert From" Section
+              const Text(
+                "Convert From:",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              ...lengthUnits.keys.map((value) => buildUnitRadio(
+                    value, 
+                    lengthUnits[value]!, 
+                    _selectedValueFrom, 
+                    (val) {
+                      setState(() => _selectedValueFrom = val!);
+                      convertUnits();
+                    },
+                  )),
+              
+              const SizedBox(height: 20),
+              
+              // "Convert To" Section
+              const Text(
+                "Convert To:",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              ...lengthUnits.keys.map((value) => buildUnitRadio(
+                    value, 
+                    lengthUnits[value]!, 
+                    _selectedValueTo, 
+                    (val) {
+                      setState(() => _selectedValueTo = val!);
+                      convertUnits();
+                    },
+                  )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // A reusable widget for the radio buttons
+  RadioListTile<int> buildUnitRadio(int value, String label, int groupValue, ValueChanged<int?> onChanged) {
+    return RadioListTile(
+      title: Text(label),
+      value: value,
+      groupValue: groupValue,
+      onChanged: onChanged,
+      contentPadding: EdgeInsets.zero,
+    );
+  }
+}
